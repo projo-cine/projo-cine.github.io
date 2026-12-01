@@ -138,6 +138,9 @@ async function loadFriends() {
   window.renderActivity?.();
 }
 async function startSync(u) {
+  if (u.email) store.set('lastEmail', u.email);
+  // demande à l'iPhone de ne pas effacer la session et les données de l'appli quand il fait de la place
+  try { navigator.storage?.persist?.(); } catch { /* non pris en charge */ }
   C.user = u; C.ready = false; renderCompte();
   try {
     const ref = doc(db, 'users', u.uid);
@@ -193,7 +196,8 @@ document.addEventListener('visibilitychange', async () => {
 async function login() {
   if (!ONLINE && /[?&]test=anon/.test(location.search)) return signInAnonymously(auth);
   const p = new GoogleAuthProvider();
-  p.setCustomParameters({ prompt: 'select_account' });
+  const last = store.get('lastEmail', '');
+  p.setCustomParameters(last ? { login_hint: last } : { prompt: 'select_account' });
   if (ONLINE) return signInWithRedirect(auth, p);
   return signInWithPopup(auth, p);
 }
@@ -235,7 +239,12 @@ function renderNudge() {
   if (n) return;
   n = document.createElement('div');
   n.id = 'login-nudge'; n.className = 'card dark nudge';
-  n.innerHTML = `<div class="fi"><b style="color:var(--acc)">Connecte-toi avec Google</b><small style="color:var(--dark-mut)">Tes films et tes notes sont sauvegardés, et tu peux ajouter tes amis.</small></div>
+  const back = !!store.get('lastEmail', '');
+  const installed = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const tip = back
+    ? (installed ? 'Tes films et tes notes t\'attendent dans ton compte.' : 'Astuce : ajoute Projo à l\'écran d\'accueil pour rester connecté.')
+    : 'Tes films et tes notes sont sauvegardés, et tu peux ajouter tes amis.';
+  n.innerHTML = `<div class="fi"><b style="color:var(--acc)">${back ? 'Reconnecte-toi' : 'Connecte-toi avec Google'}</b><small style="color:var(--dark-mut)">${tip}</small></div>
     <button class="btn pri sm" id="nudge-go">Se connecter</button><button class="x" id="nudge-x" aria-label="Plus tard">✕</button>`;
   const pad = document.querySelector('#view-seances .pad'); pad.insertBefore(n, pad.firstChild);
   n.querySelector('#nudge-go').onclick = (e) => { e.target.disabled = true; e.target.textContent = 'Connexion…'; login().catch(() => { toast('Connexion impossible'); e.target.disabled = false; e.target.textContent = 'Se connecter'; }); };
@@ -356,7 +365,7 @@ document.addEventListener('click', (e) => {
     if (!confirm('Te déconnecter ? Tes films restent sauvegardés dans ton compte Google.')) return;
     // on vide ce téléphone (tout est dans le compte) pour que le compte suivant ne récupère pas tes données
     signOut(auth).then(() => {
-      for (const k of [...SYNC_KEYS, 'owner', 'dirty', 'alertsSeen']) { try { localStorage.removeItem('ci.' + k); } catch { /* */ } }
+      for (const k of [...SYNC_KEYS, 'owner', 'dirty', 'alertsSeen', 'lastEmail']) { try { localStorage.removeItem('ci.' + k); } catch { /* */ } }
       location.reload();
     });
   }
