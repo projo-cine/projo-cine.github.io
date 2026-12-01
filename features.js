@@ -174,7 +174,7 @@ function evRow(s, f) {
     <i style="${bg(f.poster)}"></i>
     <span><b>${esc(f.title)}</b><small class="ev-short">${esc(what)} · ${when}</small>
       <small class="ev-full">${esc(what)}</small><small class="ev-full ev-when">${when}</small>
-      <button class="ev-open" data-film="${esc(s.f)}" data-day="${s.t.slice(0, 10)}">Voir la fiche du film ›</button></span>
+      <button class="ev-open" data-film="${esc(s.f)}" data-day="${s.t.slice(0, 10)}">Voir le film</button></span>
   </div>`;
 }
 document.addEventListener('click', (e) => {
