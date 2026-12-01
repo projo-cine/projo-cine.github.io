@@ -35,6 +35,23 @@ service cloud.firestore {
       allow read, write: if isMe(uid);
     }
 
+    // Comptage anonyme des téléphones : chaque téléphone écrit sa ligne (numéro au hasard),
+    // personne ne peut lire, lister ou effacer ces lignes depuis l'appli (le serveur les compte)
+    match /devices/{id} {
+      allow create, update: if id.size() >= 8 && id.size() <= 40
+        && request.resource.data.keys().hasOnly(['first', 'last', 'days', 'os', 'installed'])
+        && request.resource.data.first is int && request.resource.data.last is int
+        && request.resource.data.days is int && request.resource.data.installed is bool
+        && request.resource.data.os in ['ios', 'android', 'autre'];
+      allow read, delete: if false;
+    }
+
+    // Chiffres de l'appli : lisibles seulement par le compte du propriétaire (retrouvé par son code ami)
+    match /admin/stats {
+      allow get: if signedIn()
+        && get(/databases/$(database)/documents/codes/HWKM3A).data.uid == request.auth.uid;
+    }
+
     // Demandes d'ami : A prévient B qu'il l'a ajouté
     match /invites/{to}/from/{from} {
       allow create: if isMe(from);

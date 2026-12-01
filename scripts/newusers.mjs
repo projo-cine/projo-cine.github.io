@@ -39,5 +39,17 @@ if (fresh.length && owner) {
     catch (e) { console.warn('envoi', e.statusCode); }
   }
 }
+// chiffres pour le Profil de Pablo : téléphones (anonymes) et comptes
+const devs = (await db.collection('devices').get()).docs.map((d) => d.data());
+const weekAgo = Date.now() - 7 * 86400000;
+await db.doc('admin/stats').set({
+  devices: devs.length,
+  week: devs.filter((d) => d.last >= weekAgo).length,
+  installed: devs.filter((d) => d.installed).length,
+  ios: devs.filter((d) => d.os === 'ios').length,
+  android: devs.filter((d) => d.os === 'android').length,
+  accounts: users.length,
+  at: Date.now()
+});
 if (fresh.length) await stateRef.set({ known: [...known, ...fresh.map((u) => u.uid)], count: users.length, at: Date.now() });
 console.log(`nouveaux utilisateurs : ${fresh.length} (total ${users.length})`);

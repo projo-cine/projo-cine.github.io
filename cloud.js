@@ -5,7 +5,7 @@ import {
   onAuthStateChanged, signOut, signInAnonymously
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc
+  getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, increment
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const ONLINE = location.hostname.endsWith('.github.io');
@@ -176,6 +176,7 @@ async function startSync(u) {
     renderCompte();
     loadFriends();
     loadLb();
+    loadStats();
   } catch (e) {
     console.warn(e);
     toast('Synchro impossible pour le moment');
@@ -276,6 +277,7 @@ function renderCompte() {
       <small class="ok">${C.ready ? '✓ Synchronisé automatiquement' : 'Synchronisation…'}</small></span>
       <button class="btn sm" id="logout">Déconnexion</button>
     </div>
+    ${statsHtml()}
     ${pushCardHtml()}
     ${lbCardHtml()}
     <div class="card form">
@@ -513,3 +515,36 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'lb-file' && e.target.files[0]) importLetterboxd(e.target.files[0]).catch((err) => { console.warn(err); toast('Import impossible'); });
 });
+
+
+// ---------- comptage anonyme des téléphones ----------
+// Un numéro au hasard par téléphone (déjà utilisé pour les notifications), une fois par jour :
+// date, iPhone ou Android, appli installée ou non. Rien d'autre.
+(function pingDevice() {
+  if (!ONLINE) return;
+  const day = new Date().toISOString().slice(0, 10);
+  if (store.get('devPing', '') === day) return;
+  const first = store.get('devFirst', 0) || Date.now();
+  const ua = navigator.userAgent;
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'autre';
+  const installed = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  setDoc(doc(db, 'devices', DEVICE), { first, last: Date.now(), days: increment(1), os, installed }, { merge: true })
+    .then(() => { store.set('devPing', day); store.set('devFirst', first); })
+    .catch((e) => console.warn('comptage', e.code || e));
+})();
+async function loadStats() {
+  if (!C.user) return;
+  try { const s = await getDoc(doc(db, 'admin', 'stats')); if (s.exists()) { C.stats = s.data(); renderCompte(); } } catch { /* réservé au propriétaire de l'appli */ }
+}
+function statsHtml() {
+  const s = C.stats; if (!s) return '';
+  const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+  return `<div class="card stats-card"><h2>Projo en chiffres</h2>
+    <div class="grid3">
+      <div><span class="n">${s.devices}</span><small>${s.devices > 1 ? 'téléphones' : 'téléphone'}</small></div>
+      <div><span class="n">${s.week}</span><small>cette semaine</small></div>
+      <div><span class="n">${s.accounts}</span><small>${s.accounts > 1 ? 'comptes Google' : 'compte Google'}</small></div>
+    </div>
+    <small style="color:var(--mut)">${pl(s.installed, 'téléphone')} avec l'appli installée · ${s.ios} iPhone, ${s.android} Android · chiffres de ${new Date(s.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</small>
+  </div>`;
+}
