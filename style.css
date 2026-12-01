@@ -415,3 +415,19 @@ button.act{border:none;font:inherit;cursor:pointer}
 .lb-more{display:flex;flex-direction:column;gap:8px}
 .lb-more summary{font-size:13px;font-weight:600;cursor:pointer;margin-bottom:6px}
 .lb-more[open]{display:flex}
+
+/* carrousel : chaque carte reste dans la largeur de l'écran, espace avec le bandeau de connexion */
+.nudge{margin-bottom:14px}
+.hero-car>.hslide{min-width:0;max-width:100%;overflow:hidden}
+.hrow{width:100%;min-width:0}
+.hrow span{flex:1;min-width:0}
+/* événements : texte complet au toucher */
+.hrow.ev{cursor:pointer;align-items:flex-start;border-radius:12px;transition:background .2s}
+.hrow.ev .ev-full,.hrow.ev .ev-open{display:none}
+.hrow.ev.open{background:rgba(255,255,255,.06);padding:8px}
+.hrow.ev.open .ev-short{display:none}
+.hrow.ev.open .ev-full{display:block;white-space:normal;overflow:visible;line-height:1.4}
+.hrow.ev.open .ev-when{color:var(--acc);font-weight:600}
+.hrow.ev.open .ev-open{display:inline-flex;align-self:flex-start;margin-top:6px;height:34px;padding:0 14px;border-radius:999px;border:none;background:var(--acc);color:#111;font:inherit;font-size:13px;font-weight:700}
+.hrow.ev.open b{white-space:normal}
+@media (prefers-reduced-motion:reduce){.hrow.ev{transition:none}}

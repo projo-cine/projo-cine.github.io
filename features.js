@@ -167,6 +167,22 @@ window.bandNote = (id) => {
 };
 
 // ================= Carrousel de l'accueil (glisser à gauche / à droite) =================
+function evRow(s, f) {
+  const what = s.ev || 'Avant-première';
+  const when = `${quand(s.t)} · ${esc(shortName(cinema(s.c)))}`;
+  return `<div class="hrow ev" data-exp>
+    <i style="${bg(f.poster)}"></i>
+    <span><b>${esc(f.title)}</b><small class="ev-short">${esc(what)} · ${when}</small>
+      <small class="ev-full">${esc(what)}</small><small class="ev-full ev-when">${when}</small>
+      <button class="ev-open" data-film="${esc(s.f)}" data-day="${s.t.slice(0, 10)}">Voir la fiche du film ›</button></span>
+  </div>`;
+}
+document.addEventListener('click', (e) => {
+  const r = e.target.closest('[data-exp]');
+  if (!r || e.target.closest('.ev-open')) return;
+  e.stopPropagation();
+  r.classList.toggle('open');
+}, true);
 function heroRow(s, f, sub) {
   return `<button class="hrow" data-film="${esc(s.f)}" data-day="${s.t.slice(0, 10)}"><i style="${bg(f.poster)}"></i><span><b>${esc(f.title)}</b><small>${sub}</small></span></button>`;
 }
@@ -203,7 +219,7 @@ function renderHero() {
     .sort((a, b) => (b.ev ? 1 : 0) - (a.ev ? 1 : 0) || a.t.localeCompare(b.t))
     .filter((s) => { const k = s.f + (s.ev || ''); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, 3).sort((a, b) => a.t.localeCompare(b.t));
-  if (evs.length) slides.push(`<div class="hcard hslide"><span class="hk">Avant-premières &amp; événements</span>${evs.map((s) => heroRow(s, S.data.films[s.f], `${s.ev ? esc(s.ev.slice(0, 60)) : 'Avant-première'} · ${quand(s.t)} · ${esc(shortName(cinema(s.c)))}`)).join('')}</div>`);
+  if (evs.length) slides.push(`<div class="hcard hslide"><span class="hk">Avant-premières &amp; événements</span>${evs.map((s) => evRow(s, S.data.films[s.f])).join('')}</div>`);
   if (!slides.length) { wrap.hidden = true; return; }
   const html = slides.join('');
   const car = document.getElementById('hero-car');
