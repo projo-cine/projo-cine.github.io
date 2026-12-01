@@ -29,6 +29,11 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      - run: node scripts/newusers.mjs
+        continue-on-error: true
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
       - run: node scripts/letterboxd.mjs
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
